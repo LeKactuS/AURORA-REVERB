@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds and tests Aurora Reverb inside WSL (Ubuntu), without touching Windows security.
 #
-#   From Windows:   wsl -d Ubuntu -- bash "/mnt/d/Dev/VST Creation/Reverb/scripts/wsl-build.sh"
+#   From Windows (repo root):   wsl -d Ubuntu -- bash scripts/wsl-build.sh
 #
 #   1. installs the Linux build dependencies (first run only)
 #   2. builds the DSP tests, the offline renderer and the Standalone app
