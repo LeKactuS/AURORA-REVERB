@@ -1,0 +1,108 @@
+# Aurora Reverb
+
+Plugin de reverb VST3 (+ application Standalone) écrit en C++ avec JUCE 9.
+Style visuel : soft-futuriste, néon, verre dépoli, orbe animé qui réagit au son.
+
+## Compiler
+
+Prérequis (déjà installés sur cette machine) : Visual Studio 2022 Build Tools (C++), CMake, Git.
+
+```powershell
+.\build.ps1          # build Release incrémental
+.\build.ps1 -Clean   # repart de zéro
+```
+
+Résultats :
+
+| Quoi | Où |
+|---|---|
+| Plugin VST3 | `dist\VST3\Aurora Reverb.vst3` |
+| Standalone (test sans DAW) | `build\AuroraReverb_artefacts\Release\Standalone\Aurora Reverb.exe` |
+| Tests DSP | `build\Release\AuroraDspTests.exe` |
+
+> **Windows Smart App Control** bloque tout exécutable / DLL non signé compilé localement
+> (y compris l'outil `juceaide` de JUCE pendant le build, et le plugin dans FL Studio).
+> Il faut le désactiver pour développer : *Paramètres → Confidentialité et sécurité →
+> Sécurité Windows → Contrôle des applications et du navigateur → Smart App Control → Désactivé*.
+
+## Tester sans désactiver Smart App Control (WSL)
+
+Depuis PowerShell :
+
+```powershell
+wsl -d Ubuntu -- bash "/mnt/d/Dev/VST Creation/Reverb/scripts/wsl-build.sh"        # build + tests + rendus
+wsl -d Ubuntu -- bash "/mnt/d/Dev/VST Creation/Reverb/scripts/wsl-build.sh" --run  # ouvre l'interface
+```
+
+- `renders\*.wav` : une démo (batterie, accords, mélodie) passée dans chaque preset, à écouter sous Windows.
+- Pour un fichier à toi : `~/aurora-build/AuroraRender "/mnt/d/chemin/fichier.wav" "/mnt/d/Dev/VST Creation/Reverb/renders"`.
+
+## Tester dans FL Studio
+
+1. Fermer FL Studio pendant le build (il verrouille le `.vst3` chargé).
+2. *Options → Manage plugins → Plugin search paths* : ajouter `D:\Dev\VST Creation\Reverb\dist\VST3`.
+3. *Find installed plugins* (ou *Find more plugins*), puis rechercher **Aurora Reverb**.
+4. Dans le Mixer, sur une piste d'insert : slot → **Aurora Reverb**.
+
+Les presets d'usine apparaissent aussi dans le menu de presets de FL Studio (programmes VST).
+Les presets utilisateur (bouton SAVE) sont stockés dans `Documents\Aurora Reverb\Presets\*.aurora`.
+
+## Architecture
+
+```
+Source/
+├── DSP/                      ← cœur audio, C++ pur, SANS JUCE (testable, portable)
+│   ├── Primitives/           DelayLine, Allpass, filtres (one-pole, SVF TPT), LFO, Smoother
+│   ├── Algorithms/
+│   │   ├── ReverbAlgorithm.h     interface commune des "queues" de reverb
+│   │   ├── AlgorithmRegistry.cpp liste des algorithmes (1 ligne par algo)
+│   │   ├── FdnHall               HALL  : Feedback Delay Network 8 lignes, matrice Householder
+│   │   ├── FreeverbRoom          ROOM  : Schroeder/Moorer (Freeverb)
+│   │   └── DattorroPlate         PLATE : tank en "8" de Dattorro
+│   ├── EarlyReflections.h    multi-tap delay (premières réflexions)
+│   └── ReverbEngine          chaîne complète + crossfade entre algorithmes
+├── Params/                   définition des paramètres (IDs, plages, formatage)
+├── Presets/                  presets d'usine + utilisateur, exposés à l'hôte
+├── UI/                       LookAndFeel néon, knobs, fond, visualiseur
+├── PluginProcessor.*         pont JUCE ↔ moteur DSP
+└── PluginEditor.*            mise en page (1000×640 mise à l'échelle, redimensionnable)
+tests/DspTests.cpp            tests offline : stabilité, RT60 mesuré, niveau, freeze
+```
+
+Chaîne de traitement :
+
+```
+in ──┬──────────────────────────────────────────────────────┐ dry
+     └─ pre-delay ─┬─ early reflections ───┐                 │
+                   └─ algorithme (queue) ──┴─ low/high cut ─ width ─ mix ─ output
+```
+
+### Ajouter un algorithme (ex. "Shimmer")
+
+1. Créer `Source/DSP/Algorithms/ShimmerHall.h/.cpp` qui dérive de `ReverbAlgorithm`
+   (`prepare`, `reset`, `setParams`, `process`).
+2. Ajouter **une ligne** à la fin de `AlgorithmRegistry.cpp` (jamais au milieu : l'index est sauvegardé dans les projets).
+3. Ajouter le `.cpp` dans `add_library(aurora_dsp ...)` du `CMakeLists.txt`.
+
+Le paramètre "Algorithm", les boutons de l'interface, le crossfade et les tests le prennent en compte automatiquement.
+
+### Ajouter un paramètre
+
+1. ID dans `Params/Parameters.h` + déclaration dans `createParameterLayout()`.
+2. Lecture dans `ParameterSnapshot::read()` → champ de `EngineParams`/`TailParams`.
+3. Un `NeonKnob` dans `PluginEditor`.
+
+### Règles temps réel respectées
+
+- aucune allocation / verrou / I/O dans `processBlock` (tout est alloué dans `prepare`)
+- traitement interne par tranches de 256 échantillons : toute taille de bloc hôte est acceptée
+- lissage de tous les paramètres sensibles (pas de clics), `ScopedNoDenormals`
+- longueurs de délai exprimées en ms → indépendantes du sample rate
+- gains de feedback calculés depuis le RT60 : `g = 10^(-3·L / (RT60·fs))`
+
+## Pistes pour la suite
+
+- algorithme Shimmer (pitch-shift ×2 dans la boucle), reverb à convolution (IR)
+- ducking (la reverb baisse quand le signal joue), EQ de la queue par bande
+- oversampling optionnel, mode "eco" CPU
+- rendu OpenGL du visualiseur, thèmes de couleurs
