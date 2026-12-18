@@ -3,6 +3,12 @@
 Plugin de reverb VST3 (+ application Standalone) écrit en C++ avec JUCE 9.
 Style visuel : soft-futuriste, néon, verre dépoli, orbe animé qui réagit au son.
 
+<p align="center">
+  <img src="docs/preview.png" alt="Interface d'Aurora Reverb : sélecteur d'algorithme, knobs Mix et Decay, orbe animé, panneaux Space / Tone / Motion / Output" width="900">
+  <br>
+  <sub>Interface avec le preset <b>Aurora Hall</b> (rendu fidèle à la mise en page du code ; l'orbe central est animé en temps réel dans le plugin).</sub>
+</p>
+
 ## Compiler
 
 Prérequis (déjà installés sur cette machine) : Visual Studio 2022 Build Tools (C++), CMake, Git.
