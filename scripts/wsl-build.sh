@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds and tests Aurora Reverb inside WSL (Ubuntu), without touching Windows security.
 #
-#   From Windows (repo root):   wsl -d Ubuntu -- bash scripts/wsl-build.sh
+#   From Windows (repo root):   wsl -d Ubuntu-24.04 -- bash scripts/wsl-build.sh
 #
 #   1. installs the Linux build dependencies (first run only)
 #   2. builds the DSP tests, the offline renderer and the Standalone app
@@ -35,7 +35,7 @@ if [[ ! -f "$HOME/.asoundrc" ]]; then
 fi
 
 if [[ ! -f "$REPO/libs/JUCE/CMakeLists.txt" ]]; then
-    git clone --depth 1 https://github.com/juce-framework/JUCE.git "$REPO/libs/JUCE"
+    git clone --depth 1 --branch "${JUCE_TAG:-9.0.7}" https://github.com/juce-framework/JUCE.git "$REPO/libs/JUCE"
 fi
 
 echo "==> Configuring"
@@ -52,4 +52,4 @@ echo "==> Rendering presets to $REPO/renders"
 
 echo
 echo "Done. Listen to the WAV files in renders\\ from Windows."
-echo "Open the plugin UI with:  wsl -d Ubuntu -- bash \"$REPO/scripts/wsl-build.sh\" --run"
+echo "Open the plugin UI with:  wsl -d Ubuntu-24.04 -- bash \"$REPO/scripts/wsl-build.sh\" --run"
