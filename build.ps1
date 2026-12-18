@@ -19,7 +19,7 @@ if (-not $cmake) { throw "CMake not found. Install it with: winget install Kitwa
 
 if (-not (Test-Path (Join-Path $root "libs\JUCE\CMakeLists.txt"))) {
     Write-Host "Fetching JUCE..." -ForegroundColor Cyan
-    git clone --depth 1 https://github.com/juce-framework/JUCE.git (Join-Path $root "libs\JUCE")
+    git clone --depth 1 --branch 9.0.7 https://github.com/juce-framework/JUCE.git (Join-Path $root "libs\JUCE")
 }
 
 if ($Clean -and (Test-Path $build)) { Remove-Item -Recurse -Force $build }

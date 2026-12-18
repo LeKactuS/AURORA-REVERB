@@ -45,11 +45,13 @@ Résultats :
 
 ## Tester sans désactiver Smart App Control (WSL)
 
+Prérequis : `wsl --install Ubuntu-24.04` (puis redémarrer et ouvrir Ubuntu une fois pour créer l'utilisateur).
+
 Depuis PowerShell, à la racine du repo :
 
 ```powershell
-wsl -d Ubuntu -- bash scripts/wsl-build.sh        # build + tests + rendus
-wsl -d Ubuntu -- bash scripts/wsl-build.sh --run  # ouvre l'interface
+wsl -d Ubuntu-24.04 -- bash scripts/wsl-build.sh        # build + tests + rendus
+wsl -d Ubuntu-24.04 -- bash scripts/wsl-build.sh --run  # ouvre l'interface
 ```
 
 - `renders\*.wav` : une démo (batterie, accords, mélodie) passée dans chaque preset, à écouter sous Windows.
